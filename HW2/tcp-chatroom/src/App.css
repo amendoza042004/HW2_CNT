@@ -1,0 +1,171 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body, html {
+  height: 100%;
+  width: 100%;
+  font-family: Arial, sans-serif;
+  background-color: #f1f1f1;
+}
+
+.app-container {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-wrapper {
+  background-color: #ffffff;
+  width: 500px;
+  max-width: 90%;
+  border-radius: 10px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.navbar {
+  background-color: #add8e6;
+  padding: 15px 20px;
+  text-align: center;
+}
+
+.navbar h1 {
+  font-size: 22px;
+  color: #000;
+  margin: 0;
+}
+
+.name-setup {
+  margin: auto;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.name-setup h2 {
+  margin-bottom: 15px;
+  font-size: 20px;
+}
+
+.name-setup input {
+  padding: 10px;
+  border-radius: 10px;
+  width: 80%;
+  border: 1px solid #ccc;
+  margin-bottom: 15px;
+  font-size: 16px;
+}
+
+.name-setup button {
+  padding: 10px 25px;
+  border-radius: 10px;
+  background-color: #0078d7;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.2s ease;
+}
+
+.name-setup button:hover {
+  background-color: #005fa3;
+}
+
+.chat-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: #fafafa;
+  scroll-behavior: smooth;
+}
+
+.message {
+  display: flex;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.message.client {
+  justify-content: flex-end;
+}
+
+.message.server {
+  justify-content: flex-start;
+}
+
+.message-bubble {
+  padding: 10px 15px;
+  border-radius: 20px;
+  max-width: 70%;
+  word-wrap: break-word;
+  line-height: 1.4;
+}
+
+.message.client .message-bubble {
+  background-color: #0078d7;
+  color: #ffffff;
+  border-bottom-right-radius: 0;
+}
+
+.message.server .message-bubble {
+  background-color: #e5e5ea;
+  color: #000000;
+  border-bottom-left-radius: 0;
+}
+
+.input-bar {
+  display: flex;
+  align-items: center;
+  padding: 15px 20px;
+  border-top: 1px solid #ddd;
+  background-color: #fff;
+}
+
+.input-bar input {
+  flex: 1;
+  padding: 12px 15px;
+  border-radius: 20px;
+  border: 1px solid #ccc;
+  margin-right: 10px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.input-bar input:focus {
+  border-color: #0078d7;
+}
+
+.input-bar button {
+  background-color: #0078d7;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.input-bar button:hover {
+  background-color: #005fa3;
+}
+
+.chat-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chat-container::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
