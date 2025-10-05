@@ -12,7 +12,6 @@ app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app, cors_allowed_origins="*")
 app.logger.disabled = True
 
-# Track connected client (only one allowed)
 clients = {}
 
 # --- Socket.IO events ---
@@ -21,12 +20,10 @@ clients = {}
 def handle_connect():
     session_id = request.sid
 
-    # If someone is already connected, silently reject the new one
     if clients:
         disconnect(session_id)
         return
 
-    # Otherwise accept connection
     clients[session_id] = {"name": None}
     print(f"Client connected (awaiting name) from {request.remote_addr}")
 
