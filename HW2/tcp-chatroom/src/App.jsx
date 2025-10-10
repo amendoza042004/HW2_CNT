@@ -12,34 +12,95 @@ function App() {
   const [chat, setChat] = useState([]);
   const [connected, setConnected] = useState(false);
   const [nameSet, setNameSet] = useState(false);
+  const [nameError, setNameError] = useState("");
 
   useEffect(() => {
     socket.on("connect", () => {
       setConnected(true);
     });
 
+    socket.on("disconnect", () => {
+      setConnected(false);
+    })
+
     socket.on("server_message", (msg) => {
       setChat((prev) => [...prev, { sender: "server", text: msg }]);
+      if (typeof msg == "string" && msg.startsWith("Welcome ")){
+        setNameSet(true);
+        setNameError("");
+      }
     });
 
+    // Broadcast messages from others: "Alice says: ..."
+    socket.on("chat_message", (msg) => {
+      setChat((prev) => [...prev, { sender: "server", text: msg}])
+    });
+
+    //Joing/Leave announcements 
+    socket.on("announce", (msg) => {
+      setChat((prev) => [...prev, {sender: "server", text: msg}])
+    });
+
+    //Duplicate/Invalid handling 
+    socket.on("name_error", (msg) => {
+      setNameError(msg || "Name error");
+      setNameSet(false);
+    })
+
     return () => {
+      socket.off("connect");
+      socket.off("disconnect");
       socket.off("server_message");
+      socket.off("chat_message");
+      socket.off("announce");
+      socket.off("name_error");
     };
   }, []);
 
+  // Changed
   const handleSetName = () => {
-    if (!displayName) return;
-    socket.emit("set_name", { display_name: displayName });
-    setNameSet(true);
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      setNameError("Please enter a non-empty display name.");
+      return;
+    }
+    setNameError("");
+  
+    const sendName = () => socket.emit("set_name", { display_name: trimmed });
+  
+    if (socket.connected) {
+      // already connected: just send
+      sendName();
+    } else {
+      // reconnect, then send once
+      socket.once("connect", sendName);
+      socket.connect();
+    }
   };
+  
 
+  //Changed 
   const handleSend = () => {
-    if (!message) return;
-    socket.emit("chat_message", { message });
-    // Add client message locally
-    setChat((prev) => [...prev, { sender: "client", text: message }]);
+    const trimmed = message.trim();
+    if (!trimmed) return;
+  
+    // If user typed 'quit', perform a manual client disconnect
+    if (trimmed.toLowerCase() === "quit") {
+      setChat(prev => [...prev, { sender: "server", text: "You left the chat." }]);
+      setMessage("");
+      // Manual disconnect prevents auto-reconnect
+      socket.disconnect();
+      setConnected(false);
+      setNameSet(false);   // return UI to the name screen
+      return;
+    }
+  
+    // Locally show what *you* sent (not an echo)
+    setChat(prev => [...prev, { sender: "client", text: trimmed }]);
+    socket.emit("chat_message", { message: trimmed });
     setMessage("");
   };
+  
 
   return (
     <div className="app-container">
@@ -56,9 +117,11 @@ function App() {
           placeholder="Display name"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSetName()}
         />
         <br />
         <button onClick={handleSetName}>Join Chat</button>
+        {nameError && <p style={{color:"crimson", marginTop:8}}>{nameError}</p>}
       </div>
     ) : (
       <>

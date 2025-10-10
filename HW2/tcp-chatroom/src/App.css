@@ -17,6 +17,15 @@ body, html {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* tiled SVG chat icon */
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='10' width='44' height='30' rx='10' ry='10' fill='%230ea5e9' opacity='0.18'/%3E%3Cpath d='M22 40 L30 40 L26 48 Z' fill='%230ea5e9' opacity='0.18'/%3E%3C/svg%3E");
+  background-size: 48px 48px;  /* icon size */
+  background-repeat: repeat;
+  animation: iconScroll 28s linear infinite;
+}
+
+@keyframes iconScroll {
+  to { background-position: 80px 80px; }
 }
 
 .chat-wrapper {
