@@ -1,3 +1,4 @@
-Team members: 
-Matthew Tipps PID: 
-Arantza Mendoza PID: 6379541
+Team Members:
+
+Matthew A. Tipps [PID: 6174345]
+Arantza Mendoza  [PID: 6379541]
