@@ -1,6 +1,7 @@
 from flask import Flask, request
 from flask import render_template_string 
-from flask_socketio import SocketIO, emit, disconnect
+from flask_socketio import SocketIO, emit, disconnect, join_room
+import sys, io
 import signal
 import logging
 
@@ -12,6 +13,37 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app, cors_allowed_origins="*")
 app.logger.disabled = True
+
+# Mirror all console output to admins for server GUI 
+class _SocketIOTee(io.TextIOBase):
+    def __init__(self, orig, emitter):
+        self._orig = orig
+        self._buf = ""
+        self._emit = emitter
+
+    def write(self, s):
+        # write to real console
+        self._orig.write(s)
+        # buffer and emit complete lines
+        self._buf += s
+        while "\n" in self._buf:
+            line, self._buf = self._buf.split("\n", 1)
+            if line:
+                try:
+                    self._emit(line)
+                except Exception:
+                    pass
+        return len(s)
+
+    def flush(self):
+        self._orig.flush()
+
+def _emit_to_admins(line: str):
+    socketio.emit("server_log", line, room="admins")
+
+sys.stdout = _SocketIOTee(sys.stdout, _emit_to_admins)
+sys.stderr = _SocketIOTee(sys.stderr, _emit_to_admins)
+
 
 clients = {}
 
@@ -26,43 +58,42 @@ def emit_user_list():
         if info.get("name") and not info.get("admin", False)
     ])
     socketio.emit("user_list", names) 
+
 # --- Socket.IO events ---
 
 @socketio.on('connect')
 def handle_connect():
     session_id = request.sid
-    # detect if this socket came from /admin
     ref = request.headers.get('Referer', '') or ''
-    is_admin = '/admin' in ref
-
-    '''
-    Removing this if-statement so that it allows multiple clients — does not disconnect new connections
-        disconnect(session_id)
-        return
-    '''
+    is_admin = ('/admin' in ref) or (request.args.get('role') == 'admin')
 
     clients[session_id] = {"name": None, "admin": is_admin}
-    print(f"Client connected (awaiting name) from {request.remote_addr} "f"{'(admin)' if is_admin else ''}")
+
+    if is_admin:
+        join_room("admins")
+    else:
+        join_room("users")  
+
+    print(f"Client connected (awaiting name) from {request.remote_addr} "
+          f"{'(admin)' if is_admin else ''}")
+
 
 @socketio.on('disconnect')
 def handle_disconnect():
-    session_id = request.sid
-    info = clients.pop(session_id, None)   # pop so we don't forget to delete
-
+    sid = request.sid
+    info = clients.pop(sid, None)
     if not info:
         return
-
-    name = info.get("name")                # None if never set_name
+    name = info.get("name")
     is_admin = info.get("admin", False)
 
-    # Do not log/announce sockets that never chose a display name
     if not name:
-        return
+        return  
 
-    print(f"{name} has left the chatroom.{ ' (admin)' if is_admin else '' }")
+    print(f"{name} has left the chatroom.{ ' (admin)' if is_admin else '' }")  # mirrored to Admin
 
     if not is_admin:
-        emit("announce", f"{name} has left the chatroom.", broadcast=True)
+        emit("announce", f"{name} has left the chatroom.", room="users")  # <--- was broadcast
 
     emit_user_list()
 
@@ -95,20 +126,17 @@ def handle_set_name(data):
 @socketio.on('chat_message')
 def handle_chat_message(data):
     session_id = request.sid
-    name = clients[session_id].get('name') or "Anonymous"
+    name = clients.get(session_id, {}).get('name') or "Anonymous"
     message = (data or {}).get('message', '').strip()
-
-    #Ignore empty messages
     if not message:
         return
 
-    if message.strip().lower() == "quit":
+    if message.lower() == "quit":
         disconnect(session_id)
         return
 
-    print(f"{name}: {message}")
-    #No self echo; only others see "Name says: message"
-    emit("chat_message", f"{name}: {message}", broadcast=True, include_self=False)
+    print(f"{name}: {message}")  
+    emit("chat_message", f"{name} says: {message}", room="users", include_self=False)  # <--- only users
 
 #Allow /admin to send an announcement to all clients
 @socketio.on("admin_broadcast")

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import io from "socket.io-client";
 
-const socket = io("http://localhost:5001"); // same server as App.jsx
+const socket = io("http://localhost:5001", { query: { role: "admin" } });
 
 export default function Admin() {
   const [log, setLog] = useState([]);
@@ -20,14 +20,22 @@ export default function Admin() {
     socket.on("chat_message",   m => add(m, "msg"));
     socket.on("name_error",     m => add("[name_error] " + m, "sys"));
     socket.on("user_list",      names => setUsers(names || []));
-
+    socket.on("server_log", (line) => {
+        let cls = "sys";
+        if (/has left the chatroom\./i.test(line)) cls = "leave";
+        else if (/has joined the chat\./i.test(line)) cls = "join";
+        else if (/^\s*[^:[\]]+\s*:\s/.test(line)) cls = "msg";
+        add(line, cls);
+      });
     return () => {
       socket.off("connect"); socket.off("disconnect");
       socket.off("announce"); socket.off("server_message");
       socket.off("chat_message"); socket.off("name_error");
       socket.off("user_list");
++     socket.off("server_log"); // <--- NEW
     };
   }, []);
+
 
   const sendAnnouncement = (e) => {
     e.preventDefault();
