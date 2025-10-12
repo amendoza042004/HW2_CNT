@@ -136,7 +136,7 @@ def handle_chat_message(data):
         return
 
     print(f"{name}: {message}")  
-    emit("chat_message", f"{name} says: {message}", room="users", include_self=False)  # <--- only users
+    emit("chat_message", f"{name}: {message}", room="users", include_self=False)  # <--- only users
 
 #Allow /admin to send an announcement to all clients
 @socketio.on("admin_broadcast")
